@@ -49,15 +49,30 @@ public:
     }
 
     void addNeutralObject(int x, int y, std::unique_ptr<NeutralObject> obj) {
-        objectGrid_[index(x, y)] = std::move(obj);
+    if (obj && !terrainGrid_[index(x, y)]->isPassable("Player")) {
+        terrainGrid_[index(x, y)] =
+            std::make_unique<TerrainProxy>(std::make_unique<Plains>());
     }
+    objectGrid_[index(x, y)] = std::move(obj);
+}
 
     NeutralObject* getNeutralObject(int x, int y) {
         return objectGrid_[index(x, y)].get();
     }
 
+    const NeutralObject* getNeutralObject(int x, int y) const {
+        return objectGrid_[index(x, y)].get();
+    }
+
     Terrain* getTerrain(int x, int y) { return terrainGrid_[index(x, y)].get(); }
+    const Terrain* getTerrain(int x, int y) const { return terrainGrid_[index(x, y)].get(); }
     GameField& getField() { return field_; }
+    const GameField& getField() const { return field_; }
+
+    void setTerrain(int x, int y, std::unique_ptr<Terrain> terrain) {
+        if (!terrain || x < 0 || y < 0 || x >= width_ || y >= height_) return;
+        terrainGrid_[index(x, y)] = std::make_unique<TerrainProxy>(std::move(terrain));
+    }
 
     bool moveUnit(int fromX, int fromY, int toX, int toY) {
         Unit* unit = field_.getUnit(fromX, fromY);

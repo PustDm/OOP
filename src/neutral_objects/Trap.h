@@ -6,7 +6,7 @@
 class Trap : public NeutralObject {
 public:
     Trap() : NeutralObject(std::make_shared<DamageStrategy>(25)) {} // Фикс. урон 25
-    char getSymbol() const override { return 'X'; }
+    char getSymbol() const override { return 'T'; }
 };
 
 inline void operator-(Unit& unit, const Trap& trap) {

@@ -17,6 +17,6 @@ public:
     }
 
     char getSymbol() const override {
-        return '^';
+        return '*';
     }
 };

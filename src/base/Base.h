@@ -13,10 +13,11 @@ private:
     int maxHealth_;
     std::size_t maxUnits_;
     int defenseLevel_;
-    int resources_; 
-    int x_, y_; 
-    std::vector<Unit*> units_; 
-    std::map<int, Unit*> unitsById_; 
+    int resources_;
+    std::map<std::string, int> stock_; // единственный склад; resources_ равен сумме stock_
+    int x_, y_;
+    std::vector<Unit*> units_; // не владеет: объекты живут в GameField
+    std::map<int, Unit*> unitsById_;
     int nextUnitId_ = 1;
 public:
     Base(int health, std::size_t maxUnits, int defenseLevel, int x, int y);
@@ -27,4 +28,10 @@ public:
     std::size_t getUnitCount() const { return units_.size(); }
     const std::vector<Unit*>& getUnits() const { return units_; }
     int getResources() const { return resources_; }
+    int getResource(const std::string& type) const;
+    const std::map<std::string, int>& getStock() const { return stock_; }
+    void addResource(const std::string& type, int amount);
+    bool spendResource(const std::string& type, int amount);
+    Unit* findUnit(int id) const;
+    void unregisterUnit(int id);
 };

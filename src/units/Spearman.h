@@ -9,5 +9,5 @@ public:
         return std::make_unique<Spearman>(*this);
     }
     std::string getType() const override { return "Spearman"; }
-    char getSymbol() const override { return 'P'; }
+    char getSymbol() const override { return 'V'; }
 };
