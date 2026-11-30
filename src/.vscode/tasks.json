@@ -16,6 +16,10 @@
                 "${workspaceFolder}/facade/GameFacade.cpp",
                 "${workspaceFolder}/mediator/GameMediator.cpp",
                 "${workspaceFolder}/command/Commands.cpp",
+                "${workspaceFolder}/logging/LogEvent.cpp",
+                "${workspaceFolder}/logging/FileLogger.cpp",
+                "${workspaceFolder}/logging/JsonFormatter.cpp",
+                "${workspaceFolder}/logging/LoggingProxy.cpp",
                 "-o",
                 "${workspaceFolder}/main"
             ],

@@ -52,7 +52,7 @@ void GameField::addUnit(std::unique_ptr<Unit> unit, int x, int y) {
     if (grid_[idx]) throw std::runtime_error("Cell is occupied");
     if (countUnits() >= maxUnits_) throw std::runtime_error("Field is full");
 
-    unit->move(x, y);
+    unit->place(x, y);
     grid_[idx] = std::move(unit);
 }
 

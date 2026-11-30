@@ -11,12 +11,20 @@
 #include "../handlers/ProduceHandler.h"
 #include "../handlers/ResearchHandler.h"
 #include "../handlers/StatsHandler.h"
+#include "../handlers/SetFormatHandler.h"
+#include "../handlers/SetLoggerHandler.h"
 #include "../handlers/UnknownHandler.h"
+#include "../logging/Log.h"
+#include "../logging/LoggingProxy.h"
 #include <exception>
 #include <iostream>
 #include <utility>
 
 GameFacade::GameFacade() {
+    auto proxy = std::make_shared<LoggingProxy>();
+    proxy_ = proxy.get();
+    logger_ = std::move(proxy);
+    mediator_.setLogger(logger_);
     buildChain();
     std::cout << "База создана в (0,0).\n"
               << mediator_.stats("resources")
@@ -31,6 +39,8 @@ void GameFacade::buildChain() {
         chain_.push_back(std::move(handler));
     };
 
+    link(std::make_unique<SetLoggerHandler>(*this));
+    link(std::make_unique<SetFormatHandler>(*this));
     link(std::make_unique<CreateHandler>(*this));
     link(std::make_unique<MoveHandler>(*this));
     link(std::make_unique<AttackHandler>(*this));
@@ -48,6 +58,7 @@ void GameFacade::buildChain() {
 
 void GameFacade::processInput(std::string& input) {
     std::cout << "[ввод] " << input << '\n';
+    emitLog(logger_, "INFO", "USER", input);
     try {
         if (first_) first_->handle(input);
     } catch (const std::exception& ex) {
@@ -101,6 +112,16 @@ void GameFacade::showMap() const {
     mediator_.printMap();
 }
 
+std::string GameFacade::setLogger(const std::string& spec) {
+    if (!proxy_) return "Ошибка: логгер не инициализирован.";
+    return proxy_->setLoggerFromString(spec);
+}
+
+std::string GameFacade::setFormat(const std::string& format) {
+    if (!proxy_) return "Ошибка: логгер не инициализирован.";
+    return proxy_->setFormatterFromString(format);
+}
+
 std::string GameFacade::help() const {
     return
         "Команды:\n"
@@ -115,6 +136,8 @@ std::string GameFacade::help() const {
         "  produce <тип> in <id>\n"
         "  stats [units|buildings|resources]\n"
         "  map\n"
+        "  set_logger console|null|file <имя>\n"
+        "  set_format text|json|csv\n"
         "  help\n"
         "  exit\n"
         "Типы юнитов: infantry, spearman, archer, heavyarcher, cavalry, horsearcher\n"

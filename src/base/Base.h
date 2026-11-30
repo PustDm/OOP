@@ -3,6 +3,8 @@
 #include <memory>
 #include <map>
 #include <string>
+#include <iosfwd>
+#include "../logging/ILogger.h"
 #include "../patterns/IObserver.h"
 #include "../units/Unit.h"
 #include "../factories/UnitFactory.h"
@@ -19,6 +21,7 @@ private:
     std::vector<Unit*> units_; // не владеет: объекты живут в GameField
     std::map<int, Unit*> unitsById_;
     int nextUnitId_ = 1;
+    std::shared_ptr<ILogger> logger_;
 public:
     Base(int health, std::size_t maxUnits, int defenseLevel, int x, int y);
     ~Base() override = default;
@@ -34,4 +37,7 @@ public:
     bool spendResource(const std::string& type, int amount);
     Unit* findUnit(int id) const;
     void unregisterUnit(int id);
+    void setLogger(std::shared_ptr<ILogger> logger) { logger_ = std::move(logger); }
 };
+
+std::ostream& operator<<(std::ostream& out, const Base& base);

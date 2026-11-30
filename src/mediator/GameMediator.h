@@ -2,6 +2,7 @@
 #include "../base/Base.h"
 #include "../buildings/Building.h"
 #include "../core/TerrainMap.h"
+#include "../logging/ILogger.h"
 #include <optional>
 #include <string>
 #include <utility>
@@ -24,6 +25,7 @@ public:
     std::string produceUnit(const std::string& type, int buildingId);
     std::string stats(const std::string& scope) const;
     void printMap() const;
+    void setLogger(std::shared_ptr<ILogger> logger);
 
 private:
     struct ResourceNode {
@@ -38,6 +40,7 @@ private:
     TerrainMap map_;
     std::vector<Building> buildings_;
     std::vector<ResourceNode> nodes_;
+    std::shared_ptr<ILogger> logger_;
     int nextBuildingId_ = 1;
     bool attackUpgrade_ = false;
 
@@ -52,4 +55,5 @@ private:
     std::optional<std::pair<int, int>> findFreeCell(int ox, int oy) const;
     const Building* buildingOn(int x, int y) const;
     const ResourceNode* nodeOn(int x, int y) const;
+    void log(const std::string& level, const std::string& source, const std::string& message) const;
 };

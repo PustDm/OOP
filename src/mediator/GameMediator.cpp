@@ -1,4 +1,5 @@
 #include "GameMediator.h"
+#include "../logging/Log.h"
 #include "../factories/ArcherFactory.h"
 #include "../factories/CavalryFactory.h"
 #include "../factories/InfantryFactory.h"
@@ -61,6 +62,17 @@ GameMediator::GameMediator()
     base_.addResource("wood", 150);
     base_.addResource("gold", 100);
     nodes_.push_back(ResourceNode{1, "wood", 100, 4, 4});
+}
+
+void GameMediator::setLogger(std::shared_ptr<ILogger> logger) {
+    logger_ = std::move(logger);
+    base_.setLogger(logger_);
+    map_.setLogger(logger_);
+}
+
+void GameMediator::log(const std::string& level, const std::string& source,
+                       const std::string& message) const {
+    emitLog(logger_, level, source, message);
 }
 
 bool GameMediator::inBounds(int x, int y) const {
@@ -282,6 +294,13 @@ std::string GameMediator::collectResource(int unitId, int sourceId) {
     const int taken = std::min(kCollectChunk, node->amount);
     node->amount -= taken;
     base_.addResource(node->type, taken);
+    std::ostringstream gathered;
+    gathered << *unit << " gathers " << taken << " " << node->type;
+    log("INFO", "UNIT", gathered.str());
+    std::ostringstream deposit;
+    deposit << "deposit #" << node->id << " " << node->type << " at " << pos(node->x, node->y)
+            << " remaining " << node->amount;
+    log("INFO", "ENV", deposit.str());
     return "Юнит #" + std::to_string(unitId) + " собрал " + std::to_string(taken) + " " +
            node->type + " из залежи #" + std::to_string(sourceId) + " " + pos(node->x, node->y) +
            ". Остаток " + std::to_string(node->amount) + ".";
@@ -316,6 +335,9 @@ std::string GameMediator::buildBuilding(const std::string& type, int x, int y) {
 
     const int id = nextBuildingId_++;
     buildings_.emplace_back(id, kind, x, y);
+    std::ostringstream built;
+    built << base_ << " built " << kind << " #" << id << " at " << pos(x, y);
+    log("INFO", "BASE", built.str());
     return "Построено " + kind + " #" + std::to_string(id) + " в " + pos(x, y) +
            " за " + std::to_string(cost) + " wood.";
 }
@@ -328,6 +350,11 @@ std::string GameMediator::research(const std::string& name) {
         return "Ошибка: для attack_upgrade нужно " + std::to_string(kResearchCost) + " gold.";
 
     attackUpgrade_ = true;
+    {
+        std::ostringstream researched;
+        researched << base_ << " research 'attack_upgrade' completed";
+        log("INFO", "BASE", researched.str());
+    }
     int affected = 0;
     for (Unit* unit : base_.getUnits()) {
         if (!unit) continue;
@@ -365,6 +392,7 @@ std::string GameMediator::produceUnit(const std::string& type, int buildingId) {
     if (!base_.spendResource("wood", kProduceCost))
         return "Ошибка: для производства нужно " + std::to_string(kProduceCost) + " wood.";
 
+    log("INFO", "BASE", "production of " + type + " started in building #" + std::to_string(buildingId));
     const std::string created = createUnit(type, cell->first, cell->second);
     if (created.rfind("Ошибка", 0) == 0) {
         base_.addResource("wood", kProduceCost);

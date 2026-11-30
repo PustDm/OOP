@@ -1,6 +1,8 @@
 #include "Base.h"
+#include "../logging/Log.h"
 #include <iostream>
 #include <algorithm>
+#include <sstream>
 
 Base::Base(int health, std::size_t maxUnits, int defenseLevel, int x, int y)
     : health_(health), maxHealth_(health), maxUnits_(maxUnits), 
@@ -9,6 +11,7 @@ Base::Base(int health, std::size_t maxUnits, int defenseLevel, int x, int y)
 std::unique_ptr<Unit> Base::createUnit(const UnitFactory& factory, int x, int y) {
     if (units_.size() >= maxUnits_) {
         std::cout << "База: Лимит юнитов достигнут!\n";
+        emitLog(logger_, "WARNING", "BASE", "unit limit reached");
         return nullptr;
     }
 
@@ -21,8 +24,14 @@ std::unique_ptr<Unit> Base::createUnit(const UnitFactory& factory, int x, int y)
     unit->subscribe(this);
 
     Unit* rawPtr = unit.get();
+    rawPtr->place(x, y);
+    rawPtr->setLogger(logger_);
     units_.push_back(rawPtr);
     unitsById_[id] = rawPtr;
+
+    std::ostringstream created;
+    created << *this << " created " << *rawPtr;
+    emitLog(logger_, "INFO", "BASE", created.str());
 
     UnitEvent createdEvent(EventType::Created, id);
     onUnitEvent(createdEvent);
@@ -76,6 +85,13 @@ bool Base::spendResource(const std::string& type, int amount) {
 Unit* Base::findUnit(int id) const {
     auto it = unitsById_.find(id);
     return it == unitsById_.end() ? nullptr : it->second;
+}
+
+std::ostream& operator<<(std::ostream& out, const Base& base) {
+    out << "Base(hp=" << base.getHealth()
+        << ", units=" << base.getUnitCount()
+        << ", resources=" << base.getResources() << ")";
+    return out;
 }
 
 void Base::unregisterUnit(int id) {

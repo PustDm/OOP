@@ -1,12 +1,17 @@
 #pragma once
 #include "../handlers/Handler.h"
+#include "../logging/ILogger.h"
 #include "../mediator/GameMediator.h"
 #include <memory>
 #include <string>
 #include <vector>
 
+class LoggingProxy;
+
 class GameFacade {
     GameMediator mediator_;
+    std::shared_ptr<ILogger> logger_;
+    LoggingProxy* proxy_ = nullptr;
     std::vector<std::unique_ptr<Handler>> chain_;
     Handler* first_ = nullptr;
 
@@ -30,4 +35,6 @@ public:
     std::string getStats(const std::string& scope);
     std::string help() const;
     void showMap() const;
+    std::string setLogger(const std::string& spec);
+    std::string setFormat(const std::string& format);
 };

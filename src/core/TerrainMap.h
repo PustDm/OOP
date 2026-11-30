@@ -13,6 +13,8 @@
 #include "../neutral_objects/TreasureChest.h"
 #include "../neutral_objects/Trap.h"
 #include "../neutral_objects/Altar.h"
+#include "../logging/Log.h"
+#include <sstream>
 #include "../neutral_objects/EnergySource.h"
 
 class TerrainMap {
@@ -21,6 +23,7 @@ private:
     GameField field_;
     std::vector<std::unique_ptr<Terrain>> terrainGrid_;
     std::vector<std::unique_ptr<NeutralObject>> objectGrid_;
+    std::shared_ptr<ILogger> logger_;
 
     std::size_t index(int x, int y) const { return y * width_ + x; }
 
@@ -69,9 +72,15 @@ public:
     GameField& getField() { return field_; }
     const GameField& getField() const { return field_; }
 
+    void setLogger(std::shared_ptr<ILogger> logger) { logger_ = std::move(logger); }
+
     void setTerrain(int x, int y, std::unique_ptr<Terrain> terrain) {
         if (!terrain || x < 0 || y < 0 || x >= width_ || y >= height_) return;
         terrainGrid_[index(x, y)] = std::make_unique<TerrainProxy>(std::move(terrain));
+        std::ostringstream message;
+        message << "terrain changed at (" << x << "," << y << ") to "
+                << terrainGrid_[index(x, y)]->getSymbol();
+        emitLog(logger_, "INFO", "ENV", message.str());
     }
 
     bool moveUnit(int fromX, int fromY, int toX, int toY) {
@@ -90,8 +99,14 @@ public:
             field_.moveUnit(fromX, fromY, toX, toY);
             std::cout << "Юнит " << type << " переместился на (" << toX << "," << toY << ").\n";
 
+            std::ostringstream terrainMessage;
+            terrainMessage << *unit << " entered terrain '" << terrain->getSymbol()
+                           << "' at (" << toX << "," << toY << ")";
+            emitLog(logger_, "INFO", "ENV", terrainMessage.str());
+
             NeutralObject* obj = getNeutralObject(toX, toY);
             if (obj) {
+                obj->setLogger(logger_);
                 std::cout << "На клетке обнаружен объект [" << obj->getSymbol() << "]. Взаимодействие...\n";
                 
                 if (dynamic_cast<TreasureChest*>(obj)) {
